@@ -2,6 +2,7 @@ package com.expense.controller;
 
 import com.expense.app.AppConstants;
 import com.expense.entity.Expense;
+import com.expense.repo.InMemoryBudgetRepo;
 import com.expense.repo.InMemoryExpenseRepo;
 import com.expense.repo.InMemoryFileRepo;
 import com.expense.service.DemoSeed;
@@ -27,7 +28,7 @@ public class ExpenseServlet extends HttpServlet {
   private final InMemoryExpenseRepo repo = new InMemoryExpenseRepo();
   private final FileService fileService = new FileService(new InMemoryFileRepo());
   private final ExpenseService service = new ExpenseService(repo, fileService);
-  private final DemoSeed seed = new DemoSeed(repo);
+  private final DemoSeed seed = new DemoSeed(repo, new InMemoryBudgetRepo());
 
   @Override
   protected void doGet(HttpServletRequest req, HttpServletResponse resp)

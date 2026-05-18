@@ -2,8 +2,10 @@ package com.expense.controller;
 
 import com.expense.app.AppConstants;
 import com.expense.entity.Expense;
+import com.expense.repo.InMemoryBudgetRepo;
 import com.expense.repo.InMemoryExpenseRepo;
 import com.expense.service.AuthService;
+import com.expense.service.BudgetService;
 import com.expense.service.ChartService;
 import com.expense.service.DemoSeed;
 import com.expense.service.ExpenseService;
@@ -23,7 +25,8 @@ import java.util.List;
 public class ChartServlet extends HttpServlet {
 
   private final InMemoryExpenseRepo repo = new InMemoryExpenseRepo();
-  private final DemoSeed seed = new DemoSeed(repo);
+  private final InMemoryBudgetRepo budgetRepo = new InMemoryBudgetRepo();
+  private final DemoSeed seed = new DemoSeed(repo, budgetRepo);
   private final ChartService chartService = new ChartService();
 
   @Override
@@ -72,6 +75,11 @@ public class ChartServlet extends HttpServlet {
           String granularity = req.getParameter("granularity");
           String category = req.getParameter("category");
           var result = chartService.trend(owned, from, to, granularity, category);
+          ResponseUtil.writeJson(resp, HttpServletResponse.SC_OK, ApiResponse.success(result));
+        }
+        case "/budget-summary" -> {
+          var budgets = budgetRepo.findByUsername(username);
+          var result = chartService.budgetSummary(owned, budgets);
           ResponseUtil.writeJson(resp, HttpServletResponse.SC_OK, ApiResponse.success(result));
         }
         default -> ResponseUtil.writeJson(

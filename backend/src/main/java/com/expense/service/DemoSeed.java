@@ -1,6 +1,7 @@
 package com.expense.service;
 
 import com.expense.entity.ExpenseType;
+import com.expense.repo.BudgetRepo;
 import com.expense.repo.ExpenseRepo;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -8,16 +9,22 @@ import java.time.Instant;
 public class DemoSeed {
 
   private final ExpenseRepo repo;
+  private final BudgetRepo budgetRepo;
 
   public DemoSeed(ExpenseRepo repo) {
     this.repo = repo;
+    this.budgetRepo = null;
+  }
+
+  public DemoSeed(ExpenseRepo repo, BudgetRepo budgetRepo) {
+    this.repo = repo;
+    this.budgetRepo = budgetRepo;
   }
 
   public void seedIfEmpty(String username) {
     if (!repo.findAll().isEmpty()) return;
 
     ExpenseService svc = new ExpenseService(repo, new FileService(new com.expense.repo.InMemoryFileRepo()));
-    // 最近几个月的工资收入
     svc.create(
         username,
         new ExpenseService.CreateExpenseRequest(
@@ -48,7 +55,6 @@ public class DemoSeed {
             Instant.now().minusSeconds(60L * 24 * 3600).toString(),
             null));
 
-    // 日常支出：餐饮/交通/住房/娱乐
     svc.create(
         username,
         new ExpenseService.CreateExpenseRequest(
@@ -119,7 +125,6 @@ public class DemoSeed {
             Instant.now().minusSeconds(18L * 24 * 3600).toString(),
             null));
 
-    // 较早月份的数据，用于趋势和按月统计
     svc.create(
         username,
         new ExpenseService.CreateExpenseRequest(
@@ -139,6 +144,19 @@ public class DemoSeed {
             "两个月前房租",
             Instant.now().minusSeconds(70L * 24 * 3600).toString(),
             null));
+
+    seedBudgets(username);
+  }
+
+  private void seedBudgets(String username) {
+    if (budgetRepo == null) return;
+    if (!budgetRepo.findByUsername(username).isEmpty()) return;
+
+    BudgetService budgetSvc = new BudgetService(budgetRepo);
+    budgetSvc.set(username, new BudgetService.SetBudgetRequest("餐饮", new BigDecimal("2000")));
+    budgetSvc.set(username, new BudgetService.SetBudgetRequest("交通", new BigDecimal("500")));
+    budgetSvc.set(username, new BudgetService.SetBudgetRequest("住房", new BigDecimal("3000")));
+    budgetSvc.set(username, new BudgetService.SetBudgetRequest("娱乐", new BigDecimal("500")));
+    budgetSvc.set(username, new BudgetService.SetBudgetRequest("其他", new BigDecimal("800")));
   }
 }
-
