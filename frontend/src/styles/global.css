@@ -1,0 +1,235 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: radial-gradient(circle at top left, #e0f0ff 0%, #f6f8ff 40%, #fdfdff 100%);
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  color: #1f2933;
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  box-sizing: border-box;
+}
+
+.card {
+  width: 100%;
+  
+  margin: 0 auto;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 22px 70px rgba(15, 30, 80, 0.16);
+  border: 1px solid rgba(120, 143, 182, 0.16);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+}
+
+.content {
+  padding: 22px 22px 20px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(20, 40, 80, 0.08);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.12), rgba(59, 130, 246, 0));
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .topbar > div:last-child {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+.title {
+  font-weight: 700;
+  letter-spacing: 0.25px;
+  font-size: 18px;
+  color: #111827;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 1200px) {
+  .grid {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 980px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  padding: 14px 16px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+}
+
+.panel + .panel {
+  margin-top: 10px;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 1200px) {
+  .charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 980px) {
+  .charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chartBox {
+  min-height: 280px;
+  width: 100%;
+}
+
+/* Element Plus 微调：表格与按钮 */
+.el-table {
+  --el-table-border-color: rgba(148, 163, 184, 0.5);
+  --el-table-row-hover-bg-color: #f3f7ff;
+}
+
+.el-table th {
+  background: #f8fafc;
+  font-weight: 600;
+  color: #1f2933;
+}
+
+.el-button--primary {
+  box-shadow: 0 8px 18px rgba(59, 130, 246, 0.35);
+}
+
+.el-pagination {
+  --el-text-color-regular: #4b5563;
+}
+
+/* 响应式优化：筛选表单 */
+@media (max-width: 768px) {
+  .el-form--inline .el-form-item {
+    display: block;
+    margin-right: 0;
+    margin-bottom: 12px;
+  }
+  
+  .el-form--inline .el-form-item .el-form-item__content {
+    width: 100%;
+  }
+  
+  .el-form--inline .el-form-item .el-date-editor,
+  .el-form--inline .el-form-item .el-select,
+  .el-form--inline .el-form-item .el-input {
+    width: 100% !important;
+  }
+}
+
+/* 响应式优化：表格 */
+@media (max-width: 768px) {
+  .el-table {
+    font-size: 13px;
+  }
+  
+  .el-table th,
+  .el-table td {
+    padding: 8px 4px;
+  }
+  
+  .el-table .el-table-column--selection .cell {
+    padding-left: 8px;
+  }
+}
+
+/* 响应式优化：卡片和内容区域 */
+@media (max-width: 768px) {
+  .page {
+    padding: 16px 8px;
+  }
+  
+  .card {
+    max-width: 100%;
+    border-radius: 12px;
+  }
+  
+  .content {
+    padding: 16px 12px;
+  }
+  
+  .topbar {
+    padding: 14px 16px;
+  }
+  
+  .title {
+    font-size: 16px;
+  }
+  
+  .panel {
+    padding: 12px;
+    border-radius: 10px;
+  }
+  
+  .chartBox {
+    min-height: 240px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 12px 4px;
+  }
+  
+  .content {
+    padding: 12px 8px;
+  }
+  
+  .topbar {
+    padding: 12px;
+  }
+  
+  .panel {
+    padding: 10px;
+  }
+  
+  .chartBox {
+    min-height: 200px;
+  }
+}
