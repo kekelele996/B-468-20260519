@@ -6,11 +6,15 @@ import com.expense.repo.ExpenseRepo;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class ExpenseService {
@@ -162,6 +166,18 @@ public class ExpenseService {
   private static Instant parseOccurredAt(String occurredAt) {
     Instant parsed = parseInstantOrNull(occurredAt);
     return parsed != null ? parsed : Instant.now();
+  }
+
+  public List<String> discoverExpenseCategories(List<Expense> expenses) {
+    Set<String> excluded = Set.of("工资", "奖金");
+    Map<String, Object> map = new LinkedHashMap<>();
+    for (Expense e : (expenses == null ? List.of() : expenses)) {
+      if (e == null || e.getCategory() == null) continue;
+      String t = e.getCategory().trim();
+      if (t.isEmpty() || excluded.contains(t)) continue;
+      map.put(t, null);
+    }
+    return new ArrayList<>(map.keySet());
   }
 }
 
