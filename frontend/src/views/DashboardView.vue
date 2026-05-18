@@ -12,7 +12,6 @@
 
       <div class="content">
         <div class="grid">
-          <!-- 左侧：录入表单 -->
           <div class="panel">
             <el-form :model="createForm" label-width="92px">
               <el-form-item label="金额">
@@ -110,11 +109,65 @@
                 </el-button>
               </el-form-item>
             </el-form>
+
+            <el-divider />
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div style="font-weight:600; font-size:15px; color:#111827;">月度预算概览</div>
+              <el-button size="small" type="primary" plain @click="openAddBudget">新增预算</el-button>
+            </div>
+            <div v-if="budgetSummary.length === 0" style="color:#999; text-align:center; padding:16px 0;">
+              暂无预算设置
+            </div>
+            <div v-else class="budget-cards">
+              <div
+                v-for="b in budgetSummary"
+                :key="b.category"
+                :class="['budget-card', b.overBudget ? 'budget-card--over' : '']"
+              >
+                <div class="budget-card__header">
+                  <span class="budget-card__category">{{ b.category }}</span>
+                  <el-button
+                    size="small"
+                    type="primary"
+                    link
+                    @click="openEditBudget(b)"
+                  >
+                    调整
+                  </el-button>
+                </div>
+                <div class="budget-card__bar-wrap">
+                  <div class="budget-card__bar">
+                    <div
+                      :class="['budget-card__bar-fill', b.overBudget ? 'budget-card__bar-fill--over' : '']"
+                      :style="{ width: barWidth(b) + '%' }"
+                    ></div>
+                  </div>
+                </div>
+                <div class="budget-card__row">
+                  <span class="budget-card__label">已花</span>
+                  <span :class="['budget-card__value', b.overBudget ? 'budget-card__value--over' : '']">
+                    {{ fmtMoney(b.spent) }}
+                  </span>
+                </div>
+                <div class="budget-card__row">
+                  <span class="budget-card__label">预算</span>
+                  <span class="budget-card__value">{{ fmtMoney(b.budgetLimit) }}</span>
+                </div>
+                <div class="budget-card__row">
+                  <span class="budget-card__label">剩余</span>
+                  <span :class="['budget-card__value', b.overBudget ? 'budget-card__value--over' : '']">
+                    {{ fmtMoney(b.remaining) }}
+                  </span>
+                </div>
+                <div v-if="b.overBudget" class="budget-card__alert">
+                  <el-tag type="danger" effect="dark" size="small" round>已超支</el-tag>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <!-- 右侧：筛选 + 列表 + 图表 -->
           <div class="panel">
-            <!-- 筛选区 -->
             <el-form :inline="true" :model="filters" class="filter-form">
               <el-form-item label="开始日期">
                 <el-date-picker
@@ -179,7 +232,6 @@
               </el-form-item>
             </el-form>
 
-            <!-- 列表 -->
             <el-table :data="items" v-loading="loadingList">
               <el-table-column prop="id" label="ID" width="90" />
               <el-table-column label="类型" width="90">
@@ -252,9 +304,7 @@
 
             <el-divider />
 
-            <!-- 图表 -->
             <div class="charts">
-              <!-- 分类占比图 -->
               <div class="panel">
                 <div
                   style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"
@@ -276,7 +326,6 @@
                 <div ref="pieEl" class="chartBox"></div>
               </div>
 
-              <!-- 收支趋势图 -->
               <div class="panel">
                 <div
                   style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"
@@ -299,7 +348,6 @@
         </div>
       </div>
 
-      <!-- 删除确认弹窗 -->
       <el-dialog v-model="deleteDlg.open" title="确认删除" width="420px">
         <div>确定删除记录 ID={{ deleteDlg.id }} 吗？</div>
         <template #footer>
@@ -314,7 +362,6 @@
         </template>
       </el-dialog>
 
-      <!-- 凭证预览弹窗 -->
       <el-dialog v-model="previewDlg.open" title="凭证预览" width="520px">
         <div
           v-if="previewDlg.loading"
@@ -330,6 +377,41 @@
           />
         </div>
         <div v-else style="text-align:center;color:#999;">暂无预览内容</div>
+      </el-dialog>
+
+      <el-dialog v-model="budgetDlg.open" :title="budgetDlg.isEdit ? '调整预算' : '新增预算'" width="420px">
+        <el-form :model="budgetDlg" label-width="80px">
+          <el-form-item label="分类">
+            <el-select
+              v-model="budgetDlg.category"
+              :disabled="budgetDlg.isEdit"
+              placeholder="选择分类"
+              style="width: 100%;"
+            >
+              <el-option
+                v-for="c in expenseCategories"
+                :key="c"
+                :label="c"
+                :value="c"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="月度预算">
+            <el-input-number
+              v-model="budgetDlg.monthlyLimit"
+              :min="1"
+              :step="100"
+              :precision="2"
+              style="width: 100%;"
+            />
+          </el-form-item>
+        </el-form>
+        <template #footer>
+          <el-button @click="budgetDlg.open = false">取消</el-button>
+          <el-button type="primary" :loading="budgetDlg.saving" @click="saveBudget">
+            保存
+          </el-button>
+        </template>
       </el-dialog>
     </div>
   </div>
@@ -348,6 +430,7 @@ const router = useRouter();
 
 const user = ref(null);
 const categories = ["餐饮", "交通", "住房", "工资", "奖金", "其他"];
+const expenseCategories = ["餐饮", "交通", "住房", "娱乐", "其他"];
 
 const creating = ref(false);
 const uploading = ref(false);
@@ -382,8 +465,92 @@ const lineEl = ref(null);
 let pieChart = null;
 let lineChart = null;
 const trendGranularity = ref("day");
-const pieType = ref("expense"); // 'income' | 'expense'
+const pieType = ref("expense");
 const previewDlg = reactive({ open: false, loading: false, url: "" });
+
+const budgetSummary = ref([]);
+const budgetList = ref([]);
+const budgetDlg = reactive({
+  open: false,
+  isEdit: false,
+  editId: null,
+  category: "",
+  monthlyLimit: 1000,
+  saving: false,
+});
+
+function barWidth(b) {
+  if (!b.budgetLimit || Number(b.budgetLimit) === 0) return 0;
+  const pct = (Number(b.spent) / Number(b.budgetLimit)) * 100;
+  return Math.min(pct, 100);
+}
+
+function openAddBudget() {
+  budgetDlg.isEdit = false;
+  budgetDlg.editId = null;
+  budgetDlg.category = "";
+  budgetDlg.monthlyLimit = 1000;
+  budgetDlg.open = true;
+}
+
+function openEditBudget(b) {
+  const match = budgetList.value.find((x) => x.category === b.category);
+  budgetDlg.isEdit = true;
+  budgetDlg.editId = match ? match.id : null;
+  budgetDlg.category = b.category;
+  budgetDlg.monthlyLimit = Number(b.budgetLimit) || 1000;
+  budgetDlg.open = true;
+}
+
+async function saveBudget() {
+  if (!budgetDlg.category) {
+    ElMessage.warning("请选择分类");
+    return;
+  }
+  if (!budgetDlg.monthlyLimit || budgetDlg.monthlyLimit <= 0) {
+    ElMessage.warning("请输入有效的预算金额");
+    return;
+  }
+  budgetDlg.saving = true;
+  try {
+    const payload = {
+      category: budgetDlg.category,
+      monthlyLimit: budgetDlg.monthlyLimit,
+    };
+    if (budgetDlg.isEdit && budgetDlg.editId) {
+      await api.put(`/budgets/${budgetDlg.editId}`, payload);
+    } else {
+      await api.post("/budgets", payload);
+    }
+    ElMessage.success(budgetDlg.isEdit ? "预算已更新" : "预算已新增");
+    budgetDlg.open = false;
+    await fetchBudgetSummary();
+  } catch (e) {
+    ElMessage.error(e?.response?.data?.message || "保存失败");
+  } finally {
+    budgetDlg.saving = false;
+  }
+}
+
+async function fetchBudgets() {
+  try {
+    const r = await api.get("/budgets");
+    const data = r.data?.data ?? r.data;
+    budgetList.value = Array.isArray(data) ? data : [];
+  } catch {
+    budgetList.value = [];
+  }
+}
+
+async function fetchBudgetSummary() {
+  try {
+    const r = await api.get("/charts/budget-summary");
+    const data = r.data?.data ?? r.data;
+    budgetSummary.value = data?.items || [];
+  } catch {
+    budgetSummary.value = [];
+  }
+}
 
 async function loadStatus() {
   const r = await api.get("/auth/status");
@@ -458,7 +625,6 @@ async function fetchExpenses() {
     const pageRes = data?.items ? data : pr;
     items.value = pageRes.items || [];
     total.value = pageRes.total ?? 0;
-    // 列表查询成功后，同步刷新图表，保证展示数据一致
     await fetchCharts();
   } catch (e) {
     ElMessage.error(e?.response?.data?.message || "查询失败");
@@ -478,20 +644,15 @@ async function doDelete() {
   const deleteId = deleteDlg.id;
   try {
     const response = await api.delete(`/expenses/${deleteId}`);
-    // 检查响应状态
     if (response.status >= 200 && response.status < 300) {
       ElMessage.success("已删除");
-      // 先关闭弹框
       deleteDlg.open = false;
       deleteDlg.id = null;
-      // 删除成功后，如果当前页变成空页，回退一页
       const currentPage = page.value;
       const currentTotal = total.value;
-      // 如果删除后总数减少，且当前页可能为空，则回退一页
       if (currentTotal > 0 && (currentPage - 1) * pageSize.value >= currentTotal - 1) {
         page.value = Math.max(1, currentPage - 1);
       }
-      // 刷新列表和图表
       await refreshAll();
     } else {
       throw new Error("删除失败：服务器返回异常状态");
@@ -512,7 +673,6 @@ function downloadFile(fileId) {
 async function previewReceipt(fileId) {
   previewDlg.open = true;
   previewDlg.loading = true;
-  // 清理旧的 URL，避免内存泄漏
   if (previewDlg.url) {
     URL.revokeObjectURL(previewDlg.url);
     previewDlg.url = "";
@@ -596,6 +756,8 @@ async function fetchCharts() {
 async function refreshAll() {
   await fetchExpenses();
   await fetchCharts();
+  await fetchBudgets();
+  await fetchBudgetSummary();
 }
 
 onMounted(async () => {
@@ -625,11 +787,112 @@ onMounted(async () => {
   width: 160px;
 }
 
+.budget-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.budget-card {
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  border-radius: 10px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.86);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.budget-card:hover {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+.budget-card--over {
+  border-color: #f56c6c;
+  background: rgba(254, 240, 240, 0.92);
+  box-shadow: 0 0 0 1px #f56c6c, 0 4px 16px rgba(245, 108, 108, 0.15);
+}
+
+.budget-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.budget-card__category {
+  font-weight: 600;
+  font-size: 14px;
+  color: #111827;
+}
+
+.budget-card--over .budget-card__category {
+  color: #f56c6c;
+}
+
+.budget-card__bar-wrap {
+  margin-bottom: 8px;
+}
+
+.budget-card__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.budget-card__bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #409eff, #67c23a);
+  transition: width 0.4s ease;
+}
+
+.budget-card__bar-fill--over {
+  background: linear-gradient(90deg, #f56c6c, #e6a23c);
+}
+
+.budget-card__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.budget-card__label {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.budget-card__value {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1f2933;
+}
+
+.budget-card__value--over {
+  color: #f56c6c;
+  font-weight: 600;
+}
+
+.budget-card__alert {
+  margin-top: 8px;
+  text-align: center;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
 @media (max-width: 768px) {
   .filter-date-picker,
   .filter-select,
   .filter-input {
     width: 100% !important;
+  }
+
+  .budget-cards {
+    grid-template-columns: 1fr;
   }
 }
 </style>

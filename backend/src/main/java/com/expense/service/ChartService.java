@@ -1,5 +1,6 @@
 package com.expense.service;
 
+import com.expense.entity.Budget;
 import com.expense.entity.Expense;
 import com.expense.entity.ExpenseType;
 import java.math.BigDecimal;
@@ -27,6 +28,15 @@ public class ChartService {
   public record TrendSeries(String name, List<BigDecimal> data) {}
 
   public record TrendResult(List<String> points, List<TrendSeries> series) {}
+
+  public record BudgetSummaryItem(
+      String category,
+      BigDecimal budgetLimit,
+      BigDecimal spent,
+      BigDecimal remaining,
+      boolean overBudget) {}
+
+  public record BudgetSummaryResult(List<BudgetSummaryItem> items) {}
 
   private static final DateTimeFormatter MONTH_FMT = DateTimeFormatter.ofPattern("yyyy-MM");
   private static final DateTimeFormatter DAY_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -153,6 +163,32 @@ public class ChartService {
         points,
         List.of(new TrendSeries("income", new ArrayList<>(income.values())),
             new TrendSeries("expense", new ArrayList<>(expense.values()))));
+  }
+
+  public BudgetSummaryResult budgetSummary(List<Expense> expenses, List<Budget> budgets) {
+    ZonedDateTime now = ZonedDateTime.now(zoneId);
+    Instant monthStart = now.withDayOfMonth(1).toLocalDate().atStartOfDay(zoneId).toInstant();
+    Instant monthEnd = now.plusMonths(1).withDayOfMonth(1).toLocalDate().atStartOfDay(zoneId).toInstant();
+
+    Map<String, BigDecimal> spentByCategory = new LinkedHashMap<>();
+    for (Expense e : expenses) {
+      if (e.getType() != ExpenseType.expense) continue;
+      if (e.getOccurredAt() == null) continue;
+      if (e.getOccurredAt().isBefore(monthStart) || !e.getOccurredAt().isBefore(monthEnd)) continue;
+      String cat = (e.getCategory() == null || e.getCategory().isBlank()) ? "其他" : e.getCategory().trim();
+      spentByCategory.put(cat, spentByCategory.getOrDefault(cat, BigDecimal.ZERO).add(e.getAmount()));
+    }
+
+    List<BudgetSummaryItem> items = new ArrayList<>();
+    for (Budget b : budgets) {
+      String cat = b.getCategory() == null ? "" : b.getCategory().trim();
+      BigDecimal spent = spentByCategory.getOrDefault(cat, BigDecimal.ZERO);
+      BigDecimal remaining = b.getMonthlyLimit().subtract(spent);
+      boolean overBudget = remaining.compareTo(BigDecimal.ZERO) < 0;
+      items.add(new BudgetSummaryItem(cat, b.getMonthlyLimit(), spent, remaining, overBudget));
+    }
+
+    return new BudgetSummaryResult(items);
   }
 
   private List<Expense> filter(List<Expense> expenses, Instant from, Instant to, ExpenseType type, String category) {
